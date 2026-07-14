@@ -18,11 +18,23 @@
   <launchable type="desktop-id">io.github.jfly02.wifiqrconnect.desktop</launchable>
   <url type="homepage">https://github.com/JFly02/WifiQrConnect</url>
   <url type="bugtracker">https://github.com/JFly02/WifiQrConnect/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://github.com/JFly02/WifiQrConnect/releases/download/v0.1.1/wifiqr-showcase-cropped.png</image>
+      <caption>Share a Wi-Fi network as a locally generated QR code</caption>
+      <caption xml:lang="de">Ein WLAN als lokal erzeugten QR-Code teilen</caption>
+    </screenshot>
+  </screenshots>
   <provides>
     <binary>wifi-qr-connect</binary>
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.2" date="2026-07-14">
+      <description>
+        <p>Added store media and finalized Flathub metadata.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-07-14">
       <description>
         <p>Added reproducible store showcase support with fictional credentials.</p>
