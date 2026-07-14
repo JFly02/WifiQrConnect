@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jfly02.wifiqrconnect</id>
+  <name>WLAN QR Connect</name>
+  <summary>Scan and share Wi-Fi access with QR codes</summary>
+  <summary xml:lang="de">WLAN-Zugänge per QR-Code scannen und teilen</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.jfly02">
+    <name>JFly02</name>
+  </developer>
+  <description>
+    <p>WLAN QR Connect reads standard Wi-Fi QR codes and asks for confirmation before connecting through NetworkManager.</p>
+    <p xml:lang="de">WLAN QR Connect liest standardisierte WLAN-QR-Codes und fragt vor der Verbindung über NetworkManager nach.</p>
+    <p>It can also display a QR code for the currently connected network, making it easy to share access with a phone. Processing stays on the device.</p>
+    <p xml:lang="de">Die App zeigt außerdem einen QR-Code für das aktuell verbundene WLAN an. Die Verarbeitung erfolgt vollständig lokal.</p>
+  </description>
+  <launchable type="desktop-id">io.github.jfly02.wifiqrconnect.desktop</launchable>
+  <url type="homepage">https://github.com/JFly02/WifiQrConnect</url>
+  <url type="bugtracker">https://github.com/JFly02/WifiQrConnect/issues</url>
+  <provides>
+    <binary>wifi-qr-connect</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-07-14">
+      <description>
+        <p>Initial release with scanning, confirmation, connection and sharing.</p>
+      </description>
+    </release>
+  </releases>
+</component>

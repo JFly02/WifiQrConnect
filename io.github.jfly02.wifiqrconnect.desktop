@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WLAN-QR-Scanner
+Comment=WLAN-Zugangsdaten scannen und nach Bestätigung verbinden
+Exec=wifi-qr-connect
+Icon=io.github.jfly02.wifiqrconnect
+Terminal=false
+Categories=Network;
+Keywords=WLAN;WiFi;QR;Scanner;
+StartupNotify=true
