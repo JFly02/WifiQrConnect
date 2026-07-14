@@ -2,6 +2,7 @@
 import subprocess
 import threading
 import ctypes
+import os
 
 import gi
 
@@ -122,6 +123,15 @@ class WifiQrApp(Gtk.Application):
             box.append(child)
         self.window.set_child(box)
         self.window.present()
+        if os.environ.get("WIFI_QR_CONNECT_SHOWCASE") == "1":
+            self.status.set_text("Lokale Demo mit fiktiven WLAN-Zugangsdaten")
+            GLib.timeout_add_seconds(3, self.show_showcase_qr)
+
+    def show_showcase_qr(self):
+        ssid = "Beispiel-WLAN"
+        payload = f"WIFI:T:WPA;S:{ssid};P:Nur-ein-Demo-Passwort;;"
+        self.show_share_window(ssid, make_qr_matrix(payload))
+        return False
 
     def start_scan(self, _button):
         self.scan_button.set_sensitive(False)

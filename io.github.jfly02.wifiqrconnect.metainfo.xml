@@ -23,6 +23,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.1" date="2026-07-14">
+      <description>
+        <p>Added reproducible store showcase support with fictional credentials.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-07-14">
       <description>
         <p>Initial release with scanning, confirmation, connection and sharing.</p>
