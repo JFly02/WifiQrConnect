@@ -1,5 +1,4 @@
 #!/usr/bin/python3
-import subprocess
 import threading
 import ctypes
 import os
@@ -7,7 +6,8 @@ import os
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk
+gi.require_version("Gst", "1.0")
+from gi.repository import GLib, Gst, Gtk
 
 from network_manager import NetworkManager
 
@@ -81,9 +81,13 @@ def parse_wifi_qr(payload):
 class WifiQrApp(Gtk.Application):
     def __init__(self):
         super().__init__(application_id="io.github.jfly02.wifiqrconnect")
+        Gst.init(None)
         self.window = None
         self.scan_button = None
         self.status = None
+        self.camera_window = None
+        self.camera_pipeline = None
+        self.scan_timeout_id = None
 
     def do_activate(self):
         if self.window:
@@ -136,27 +140,74 @@ class WifiQrApp(Gtk.Application):
     def start_scan(self, _button):
         self.scan_button.set_sensitive(False)
         self.status.set_text("Kamera läuft – QR-Code vor die Kamera halten …")
-        threading.Thread(target=self.scan_worker, daemon=True).start()
-
-    def scan_worker(self):
         try:
-            result = subprocess.run(
-                ["zbarcam", "--raw", "--oneshot"],
-                capture_output=True,
-                text=True,
-                timeout=120,
-                check=False,
+            self.camera_pipeline = Gst.parse_launch(
+                "v4l2src ! videoconvert ! tee name=video "
+                "video. ! queue ! gtk4paintablesink name=preview "
+                "video. ! queue ! videoconvert ! video/x-raw,format=I420 "
+                "! zbar name=decoder ! fakesink"
             )
-            payload = result.stdout.strip()
-            if not payload:
-                detail = result.stderr.strip() or "Kein QR-Code erkannt."
-                raise RuntimeError(detail)
-            wifi = parse_wifi_qr(payload)
-            GLib.idle_add(self.ask_to_connect, wifi)
-        except subprocess.TimeoutExpired:
-            GLib.idle_add(self.show_error, "Der Scan wurde nach zwei Minuten beendet.")
+            sink = self.camera_pipeline.get_by_name("preview")
+            picture = Gtk.Picture.new_for_paintable(sink.get_property("paintable"))
+            picture.set_content_fit(Gtk.ContentFit.CONTAIN)
+
+            self.camera_window = Gtk.Window(title="WLAN-QR-Code scannen")
+            self.camera_window.set_transient_for(self.window)
+            self.camera_window.set_modal(True)
+            self.camera_window.set_default_size(640, 480)
+            self.camera_window.set_child(picture)
+            self.camera_window.connect("close-request", self.cancel_scan)
+
+            bus = self.camera_pipeline.get_bus()
+            bus.add_signal_watch()
+            bus.connect("message", self.camera_message)
+            if self.camera_pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+                raise RuntimeError("Die Kamera konnte nicht gestartet werden.")
+            self.camera_window.present()
+            self.scan_timeout_id = GLib.timeout_add_seconds(120, self.scan_timed_out)
         except Exception as exc:
-            GLib.idle_add(self.show_error, str(exc))
+            self.stop_camera()
+            self.show_error(str(exc))
+
+    def camera_message(self, _bus, message):
+        if message.type == Gst.MessageType.ELEMENT:
+            structure = message.get_structure()
+            if structure and structure.get_name() == "barcode":
+                payload = structure.get_string("symbol")
+                self.stop_camera()
+                try:
+                    self.ask_to_connect(parse_wifi_qr(payload))
+                except Exception as exc:
+                    self.show_error(str(exc))
+        elif message.type == Gst.MessageType.ERROR:
+            error, debug = message.parse_error()
+            self.stop_camera()
+            self.show_error(error.message if error else (debug or "Kamerafehler"))
+
+    def stop_camera(self):
+        if self.scan_timeout_id:
+            GLib.source_remove(self.scan_timeout_id)
+            self.scan_timeout_id = None
+        if self.camera_pipeline:
+            bus = self.camera_pipeline.get_bus()
+            bus.remove_signal_watch()
+            self.camera_pipeline.set_state(Gst.State.NULL)
+            self.camera_pipeline = None
+        if self.camera_window:
+            window, self.camera_window = self.camera_window, None
+            window.destroy()
+
+    def cancel_scan(self, _window):
+        self.stop_camera()
+        self.status.set_text("Scan abgebrochen.")
+        self.scan_button.set_sensitive(True)
+        return False
+
+    def scan_timed_out(self):
+        self.scan_timeout_id = None
+        self.stop_camera()
+        self.show_error("Der Scan wurde nach zwei Minuten beendet.")
+        return False
 
     def start_share(self, _button):
         self.status.set_text("Aktuelles WLAN wird gelesen …")
