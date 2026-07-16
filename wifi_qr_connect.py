@@ -142,10 +142,19 @@ class WifiQrApp(Gtk.Application):
         self.status.set_text("Kamera läuft – QR-Code vor die Kamera halten …")
         try:
             self.camera_pipeline = Gst.parse_launch(
-                "v4l2src ! videoconvert ! tee name=video "
-                "video. ! queue ! gtk4paintablesink name=preview "
-                "video. ! queue ! videoconvert ! video/x-raw,format=I420 "
-                "! zbar name=decoder ! fakesink"
+                # Prefer the camera's compressed HD stream. This avoids the
+                # horizontal tearing some UVC cameras show with high-bandwidth
+                # uncompressed YUYV frames while keeping QR details sharp.
+                "v4l2src io-mode=mmap ! "
+                "image/jpeg,width=1280,height=720,framerate=30/1 ! "
+                "jpegdec ! videoconvert ! tee name=video "
+                "video. ! queue leaky=downstream max-size-buffers=2 "
+                "! gtk4paintablesink name=preview "
+                "video. ! queue leaky=downstream max-size-buffers=1 "
+                "! videorate drop-only=true ! video/x-raw,framerate=10/1 "
+                "! videoscale ! videoconvert "
+                "! video/x-raw,format=I420,width=640,height=360 "
+                "! zbar name=decoder ! fakesink sync=false"
             )
             sink = self.camera_pipeline.get_by_name("preview")
             picture = Gtk.Picture.new_for_paintable(sink.get_property("paintable"))
